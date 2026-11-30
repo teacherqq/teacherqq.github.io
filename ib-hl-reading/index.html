@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IB 中文 HL 阅读练习</title>
+<link rel="stylesheet" href="fonts/wenkai.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main class="wrap" id="main"></main>
+<script src="data/catalog.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+var VIEW = store.get('ibhl.view', 'year');
+function title(o) { return o[SCRIPT] || o.s; }
+function link(p, i) { return 'paper.html?id=' + encodeURIComponent(p.id) + (i != null ? '&t=' + i : ''); }
+var NUM = ['一', '二', '三', '四', '五', '六'];
+function render() {
+  document.documentElement.lang = SCRIPT === 't' ? 'zh-Hant' : 'zh-Hans';
+  document.title = ui('site');
+  document.getElementById('top').innerHTML =
+    '<h1>' + ui('site') + '</h1>' +
+    '<div class="seg" id="view"><button data-v="year" class="' + (VIEW === 'year' ? 'on' : '') + '">' + ui('byYear') + '</button>' +
+    '<button data-v="theme" class="' + (VIEW === 'theme' ? 'on' : '') + '">' + ui('byTheme') + '</button></div>' +
+    vocabLink() + scriptSwitch(render);
+  document.querySelectorAll('#view button').forEach(function (b) { b.onclick = function () { VIEW = b.dataset.v; store.set('ibhl.view', VIEW); render(); }; });
+  var T = SCRIPT === 't';
+  var h = '<div class="intro">' + (T
+    ? (TEACHER ? '這是教師版，顯示考試年份；學生版在 IB_HL_Reading_學生版 資料夾，只顯示「練習 N」。' : '') + '選一份試卷開始練習。每份試卷有五篇文章，做完後按「提交答案」，系統會自動判分（總分 40 分）。也可以按 IB 五大主題找文章，單篇練習、單篇判分。'
+    : (TEACHER ? '这是教师版，显示考试年份；学生版在 IB_HL_Reading_学生版 文件夹，只显示“练习 N”。' : '') + '选一份试卷开始练习。每份试卷有五篇文章，做完后按“提交答案”，系统会自动判分（总分 40 分）。也可以按 IB 五大主题找文章，单篇练习、单篇判分。') + enT((TEACHER ? 'This is the teacher version: exam years are shown. The student version (folder IB_HL_Reading_学生版) only shows “Practice N”. ' : '') + 'Choose a paper to start. When you finish, press “Submit” and your answers are marked automatically (out of 40). You can also find articles by the five IB themes and practise and mark one article at a time; each score is converted to a mark out of 40. Select words in a passage to collect them in My Vocabulary.') + '</div>';
+  if (VIEW === 'year') {
+    h += '<div class="grid">';
+    CATALOG.forEach(function (p) {
+      h += '<div class="pcard"><h3><a href="' + link(p) + '">' + esc(title(p.title)) + '</a>' + (TEACHER && p.sno ? '<span class="tag" title="学生版里的编号">' + (T ? '學生版：練習 ' : '学生版：练习 ') + p.sno + '</span>' : '') + '</h3><ol>';
+      p.texts.forEach(function (t, i) {
+        h += '<li><a href="' + link(p, i) + '">' + esc(title(t.title)) + '</a><span class="tag">' + esc(themeName(t.theme[0])) + '·' + esc(themeName(t.theme[0], t.theme[1])) + '</span>' + (t.w ? '<span class="tag">' + (T ? '寫作' : '写作') + '</span>' : '') + '</li>';
+      });
+      h += '</ol></div>';
+    });
+    h += '</div>';
+  } else {
+    THEMES.forEach(function (th) {
+      var cnt = 0, body = '';
+      th.subs.forEach(function (sb) {
+        var items = [];
+        CATALOG.forEach(function (p) { p.texts.forEach(function (t, i) {
+          if (!t.w && t.theme[0] === th.s && t.theme[1] === sb[0]) items.push('<li><a href="paper.html?id=' + encodeURIComponent(p.id) + '&only=' + i + '">' + esc(title(t.title)) + '</a> <span class="muted">（' + esc(p.session || title(p.title)) + ' · 文章' + NUM[i] + '）</span></li>');
+        }); });
+        cnt += items.length;
+        body += '<div class="sub"><h4>' + esc(T ? sb[1] : sb[0]) + (sb[4] ? '<span class="xtag">' + (T ? '其他話題' : '其他话题') + '</span>' : '') + ' <span class="muted">(' + items.length + ')</span>' + (sb[2] ? '<span class="ex">' + esc(T ? sb[3] : sb[2]) + '</span>' : '') + '</h4>' +
+          (items.length ? '<ul>' + items.join('') + '</ul>' : '<div class="empty">' + (T ? '暫無' : '暂无') + '</div>') + '</div>';
+      });
+      h += '<section class="theme"><h2>' + esc(T ? th.t : th.s) + '<small>' + th.en + ' · ' + cnt + (T ? ' 篇' : ' 篇') + '</small></h2>' + body + '</section>';
+    });
+  }
+  document.getElementById('main').innerHTML = h;
+}
+render();
+</script>
+</body>
+</html>

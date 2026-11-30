@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的词汇表</title>
+<link rel="stylesheet" href="fonts/wenkai.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main class="wrap" id="main"></main>
+<script src="data/t2s.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+var NUM = ['一', '二', '三', '四', '五', '六'];
+function L(s, t) { return SCRIPT === 't' ? t : s; }
+var READY = false;
+function groups() {
+  var v = getVocab(), g = {}, order = [];
+  v.forEach(function (x, i) { x._i = i; var k = x.pid; if (!g[k]) { g[k] = []; order.push(k); } g[k].push(x); });
+  return order.map(function (k) { return g[k]; });
+}
+function paperName(x) { var P = window.PAPERS && PAPERS[x.pid]; return P ? P[SCRIPT].title : (SCRIPT === 't' ? (x.paperT || x.paper) : x.paper); }
+function textName(x) { var P = window.PAPERS && PAPERS[x.pid]; return L('文章', '文章') + NUM[x.ti] + (P ? '：' + P[SCRIPT].texts[x.ti].title : ''); }
+function render() {
+  document.documentElement.lang = SCRIPT === 't' ? 'zh-Hant' : 'zh-Hans';
+  document.title = L('我的词汇表', '我的詞彙表');
+  document.getElementById('top').innerHTML = navBtns(true) + '<h1><a href="index.html">' + ui('site') + '</a> · ' + L('我的词汇表', '我的詞彙表') + ' <span class="enb">My Vocabulary</span></h1>' + scriptSwitch(render);
+  var gs = groups();
+  var h = '<div class="intro">' + L('做题时，在文章里用鼠标选中词语按“加入词汇表”，或者在“重点词语”里按 ＋，词语就会收进这里。拼音、意思、英文和课文例句都会自动加上，和每篇文章的重点词语一致。收好后可以导出成 Word 或 PDF。词汇表只保存在这台电脑的这个浏览器里。',
+    '做題時，在文章裡用滑鼠選中詞語按「加入詞彙表」，或者在「重點詞語」裡按 ＋，詞語就會收進這裡。拼音、意思、英文和課文例句都會自動加上，和每篇文章的重點詞語一致。收好後可以匯出成 Word 或 PDF。詞彙表只保存在這台電腦的這個瀏覽器裡。') +
+    enT('While practising, select a word in the passage and press “Add”, or press ＋ in “Key words”. The word is collected here with pinyin, meaning, English and an example sentence from the passage, matching each article’s key words. You can export the list as Word or PDF. The list is saved only in this browser on this computer.') + '</div>';
+  if (!gs.length) {
+    h += '<p class="muted">' + L('还没有词语。', '還沒有詞語。') + enT('No words yet.') + '</p>';
+  } else {
+    h += '<div class="bar noprint"><button class="btn" id="word">' + L('导出 Word', '匯出 Word') + enB('Export Word') + '</button><button class="btn" id="pdf">' + L('导出 PDF', '匯出 PDF') + enB('Export PDF') + '</button><button class="btn ghost" id="clear">' + L('全部清空', '全部清空') + enB('Clear all') + '</button></div>' +
+      '<p class="muted noprint" style="font-size:14px">' + L('导出 PDF：在打开的打印窗口里，目标选“另存为 PDF”。', '匯出 PDF：在打開的列印視窗裡，目的地選「另存為 PDF」。') + enT('Export PDF: in the print window, choose “Save as PDF” as the destination.') + '</p>';
+    h += '<div id="list">' + listHtml(gs, true) + '</div>';
+  }
+  document.getElementById('main').innerHTML = h;
+  document.querySelectorAll('[data-del]').forEach(function (b) {
+    b.onclick = function () { var v = getVocab(); v.splice(+b.dataset.del, 1); setVocab(v); render(); };
+  });
+  var w = document.getElementById('word'); if (w) w.onclick = exportWord;
+  var pr = document.getElementById('pdf'); if (pr) pr.onclick = function () { window.print(); };
+  var cl = document.getElementById('clear'); if (cl) cl.onclick = function () { if (confirm(L('确定要清空整个词汇表吗？', '確定要清空整個詞彙表嗎？') + '\nClear the whole list?')) { setVocab([]); render(); } };
+}
+function listHtml(gs, withDel) {
+  var h = '';
+  gs.forEach(function (g) {
+    h += '<div class="vocab"><h3>' + esc(paperName(g[0])) + '</h3>';
+    var byT = {};
+    g.forEach(function (x) { (byT[x.ti] = byT[x.ti] || []).push(x); });
+    Object.keys(byT).sort().forEach(function (ti) {
+      h += '<h4>' + esc(textName(byT[ti][0])) + '</h4><table class="vt"><tr><th>' + L('词语', '詞語') + '<br><span class="enb">Word</span></th><th>' + L('拼音', '拼音') + '<br><span class="enb">Pinyin</span></th><th>' + L('意思', '意思') + '<br><span class="enb">Meaning</span></th><th>' + L('课文例句', '課文例句') + '<br><span class="enb">Example</span></th>' + (withDel ? '<th class="noprint"></th>' : '') + '</tr>';
+      byT[ti].forEach(function (x) {
+        var f = vocabInfo(x);
+        h += '<tr><td class="w">' + esc(f.w) + '</td><td class="p">' + esc(f.py) + '</td><td>' + (f.zh ? esc(f.zh) : '') + (f.en ? '<div class="en">' + esc(f.en) + '</div>' : '') + '</td><td class="exc">' + exHtml(f.ex, f.w) + '</td>' +
+          (withDel ? '<td class="x noprint"><button data-del="' + x._i + '" title="Delete">' + L('删除', '刪除') + '</button></td>' : '') + '</tr>';
+      });
+      h += '</table>';
+    });
+    h += '</div>';
+  });
+  return h;
+}
+function exportWord() {
+  var title = L('我的词汇表', '我的詞彙表');
+  var css = 'body{font-family:"Songti SC","SimSun","PMingLiU",serif;font-size:12pt}h1{font-size:18pt}h2{font-size:14pt;margin:14pt 0 4pt}h3{font-size:12pt;margin:8pt 0 4pt;color:#7a3e1d}' +
+    'table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:3pt 5pt;vertical-align:top;font-size:11pt}th{background:#f1ebe0}.w{font-weight:bold;white-space:nowrap}.p{font-family:Arial,sans-serif;color:#555}.en{font-family:Arial,sans-serif;color:#2f5d8a;font-size:10pt}.enb{font-family:Arial,sans-serif;font-size:8pt;color:#777}b{color:#b5502a}';
+  var body = '<h1>' + title + ' · My Vocabulary</h1>' + listHtml(groups(), false).replace(/<div class="vocab"><h3>/g, '<h2>').replace(/<\/h3>/g, '</h2>').replace(/<h4>/g, '<h3>').replace(/<\/h4>/g, '</h3>').replace(/<\/div>(?=<h2>|$)/g, '');
+  var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>' + title + '</title><style>' + css + '</style></head><body>' + body + '</body></html>';
+  var blob = new Blob(['﻿', html], { type: 'application/msword' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'My-Vocabulary.doc';
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+// load the papers (and their word lists) used by my vocab, then draw
+var pids = [];
+getVocab().forEach(function (x) { if (/^[0-9a-z-]+$/.test(x.pid) && pids.indexOf(x.pid) < 0) pids.push(x.pid); });
+render();
+Promise.all(pids.map(function (p) { return loadScript('data/' + p + '.js').then(function () { return loadScript('data/' + p + '.lx.js'); }); })).then(render);
+</script>
+</body>
+</html>
