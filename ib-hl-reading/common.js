@@ -59,6 +59,7 @@ function norm(str) {
   return str.replace(/[\s　，。、；：？！“”‘’「」『』（）()《》〈〉…—\-–,.;:?!"'／/·]/g, '').toLowerCase();
 }
 function scriptSwitch(onChange) {
+  setTimeout(drawCopy);
   var html = '<div class="seg" role="group" aria-label="简繁">' +
     '<button data-s="s" class="' + (SCRIPT === 's' ? 'on' : '') + '">简体</button>' +
     '<button data-s="t" class="' + (SCRIPT === 't' ? 'on' : '') + '">繁體</button></div>';
@@ -202,3 +203,24 @@ function addVocab(pid, ti, w) {
   return true;
 }
 function inVocab(pid, w) { var k = norm(stripW(w)); return getVocab().some(function (x) { return x.pid === pid && norm(stripW(x.w)) === k; }); }
+
+// ---- copyright notice at the bottom of every page
+function copyNote() {
+  var T = SCRIPT === 't';
+  return (T ? '試題及文章版權歸國際文憑組織（International Baccalaureate Organization，IBO）所有。本網站由任課老師整理，僅供本校學生內部學習使用，不公開傳播，不作任何商業用途。請勿轉載、複製或分享網址給校外人士。如版權方認為有不妥，請聯絡任課老師，我們會立即刪除相關內容。'
+            : '试题及文章版权归国际文凭组织（International Baccalaureate Organization，IBO）所有。本网站由任课老师整理，仅供本校学生内部学习使用，不公开传播，不作任何商业用途。请勿转载、复制或分享网址给校外人士。如版权方认为有不妥，请联系任课老师，我们会立即删除相关内容。') +
+    enT('All examination questions and texts are © International Baccalaureate Organization (IBO). This site was compiled by the class teacher for the internal study use of our own students only. It is not publicly distributed and is not used for any commercial purpose. Please do not copy, republish or share the link outside the school. If you are the rights holder and have any concern, please contact the teacher and the material will be removed promptly.');
+}
+function drawCopy() {
+  var f = document.getElementById('copy');
+  if (!f) { f = document.createElement('footer'); f.id = 'copy'; f.className = 'copy'; document.body.appendChild(f); }
+  f.innerHTML = copyNote();
+}
+// link back to the teacher's resource home page when the site is online
+function hubLink() {
+  if (!/github\.io$/.test(location.hostname)) return '';
+  return '<a class="btn ghost navbtn" href="/">' + (SCRIPT === 't' ? '資源首頁' : '资源首页') + enB('Resources home') + '</a>';
+}
+
+// cache-busting suffix for files loaded by script (set per deploy in the html)
+function V() { return window.VER ? '?v=' + window.VER : ''; }

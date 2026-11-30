@@ -19,8 +19,8 @@
 
   if (!/^[0-9a-z-]+$/.test(PID)) { document.getElementById('main').textContent = 'Paper not found.'; return; }
   var sc = document.createElement('script');
-  sc.src = 'data/' + PID + '.js';
-  sc.onload = function () { if (!window.PAPERS || !PAPERS[PID]) return fail(); PS = PAPERS[PID].s; if (DONE) RESULT = grade(); render(); loadScript('data/' + PID + '.lx.js'); };
+  sc.src = 'data/' + PID + '.js' + V();
+  sc.onload = function () { if (!window.PAPERS || !PAPERS[PID]) return fail(); PS = PAPERS[PID].s; if (DONE) RESULT = grade(); render(); loadScript('data/' + PID + '.lx.js' + V()); };
   sc.onerror = fail;
   document.body.appendChild(sc);
   function fail() { document.getElementById('main').innerHTML = '<p>找不到这份试卷。<a href="index.html">返回目录</a></p>'; }

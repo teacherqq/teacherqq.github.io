@@ -157,3 +157,6 @@ th .enb{margin-left:0}
 @media print{.noprint,#addv,.nav,header.top .seg{display:none!important}.intro{display:none}.vocab{break-inside:auto;border:0;padding:0}.vocab tr{break-inside:avoid}body{background:#fff}}
 .tabs .restart{margin-left:auto;font-size:15px;padding:4px 12px}
 @media print{.tabs .restart{display:none}}
+
+footer.copy{max-width:1100px;margin:28px auto 20px;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--muted)}
+footer.copy .ent{font-size:12px}

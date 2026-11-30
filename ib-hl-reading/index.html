@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
 <title>IB 中文 HL 阅读练习</title>
-<link rel="stylesheet" href="fonts/wenkai.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fonts/wenkai.css?v=e1c1e2e936">
+<link rel="stylesheet" href="style.css?v=e1c1e2e936">
 </head>
 <body>
 <header class="top" id="top"></header>
 <main class="wrap" id="main"></main>
-<script src="data/catalog.js"></script>
-<script src="config.js"></script>
-<script src="common.js"></script>
+<script>window.VER='e1c1e2e936';</script>
+<script src="data/catalog.js?v=e1c1e2e936"></script>
+<script src="config.js?v=e1c1e2e936"></script>
+<script src="common.js?v=e1c1e2e936"></script>
 <script>
 var VIEW = store.get('ibhl.view', 'year');
 function title(o) { return o[SCRIPT] || o.s; }
@@ -22,7 +24,7 @@ function render() {
   document.documentElement.lang = SCRIPT === 't' ? 'zh-Hant' : 'zh-Hans';
   document.title = ui('site');
   document.getElementById('top').innerHTML =
-    '<h1>' + ui('site') + '</h1>' +
+    (hubLink() ? '<div class="nav">' + hubLink() + '</div>' : '') + '<h1>' + ui('site') + '</h1>' +
     '<div class="seg" id="view"><button data-v="year" class="' + (VIEW === 'year' ? 'on' : '') + '">' + ui('byYear') + '</button>' +
     '<button data-v="theme" class="' + (VIEW === 'theme' ? 'on' : '') + '">' + ui('byTheme') + '</button></div>' +
     vocabLink() + scriptSwitch(render);
