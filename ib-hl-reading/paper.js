@@ -219,7 +219,7 @@
           h += '<div class="brow"><b style="min-width:2em">(' + p + ')</b><input type="text" data-k="q' + q.n + p + '" value="' + esc(ANS['q' + q.n + p] || '') + '"' + dis() + ' autocomplete="off">' +
             (r ? (r.parts['q' + q.n + p] ? '<span class="fb r">✓</span>' : '<span class="fb w">✗</span>') : '') + '</div>';
         });
-        if (r) h += '<div class="fb">' + L('得分', '得分') + ' ' + r.got + '/2　' + L('参考答案：', '參考答案：') + esc(q.model) + '</div>';
+        if (r) h += '<div class="fb">' + L('得分', '得分') + ' ' + r.got + '/' + r.max + '　' + L('参考答案：', '參考答案：') + esc(q.model) + '</div>';
         return h + '</div>';
       case 'tf':
         var c = ANS['q' + q.n + 'tf'] || '';
