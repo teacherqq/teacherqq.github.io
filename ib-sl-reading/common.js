@@ -3,7 +3,7 @@
 // casual visitors out.
 (function () {
   if (!window.GATE || location.protocol !== 'https:' || !window.crypto || !crypto.subtle) return;
-  try { if (localStorage.getItem('ibsl.gate') === window.GATE) return; } catch (e) {}
+  try { localStorage.removeItem('ibsl.gate'); if (sessionStorage.getItem('ibsl.gate') === window.GATE) return; } catch (e) {}
   var st = document.createElement('style');
   st.id = 'gate-hide'; st.textContent = 'body>*:not(#gate){display:none!important}';
   document.head.appendChild(st);
@@ -18,7 +18,7 @@
       var v = document.getElementById('gpw').value.trim().toLowerCase();
       crypto.subtle.digest('SHA-256', new TextEncoder().encode('ibsl-gate:' + v)).then(function (buf) {
         var hex = Array.from(new Uint8Array(buf)).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
-        if (hex === window.GATE) { try { localStorage.setItem('ibsl.gate', hex); } catch (e) {} g.remove(); st.remove(); }
+        if (hex === window.GATE) { try { sessionStorage.setItem('ibsl.gate', hex); } catch (e) {} g.remove(); st.remove(); }
         else document.getElementById('gmsg').textContent = '密碼不對，請再試一次。Wrong password, please try again.';
       });
     };
