@@ -1,3 +1,30 @@
+// ---- class password (online student copy only): hide the page until the
+// right password is typed once in this browser. Not real security: it keeps
+// casual visitors out.
+(function () {
+  if (!window.GATE || location.protocol !== 'https:' || !window.crypto || !crypto.subtle) return;
+  try { if (localStorage.getItem('ibhl.gate') === window.GATE) return; } catch (e) {}
+  var st = document.createElement('style');
+  st.id = 'gate-hide'; st.textContent = 'body>*:not(#gate){display:none!important}';
+  document.head.appendChild(st);
+  function show() {
+    var g = document.createElement('div'); g.id = 'gate';
+    g.innerHTML = '<form><h2>IB 中文 B HL 閱讀練習</h2><p>請輸入老師給的班級密碼<br><span style="font-size:14px;color:#777">Please enter the class password from your teacher.</span></p>' +
+      '<input type="password" id="gpw" autocomplete="current-password" autofocus> <button type="submit">進入 Enter</button><p id="gmsg" style="color:#b03a2e;min-height:1.4em"></p>' +
+      '<p style="font-size:12px;color:#888;line-height:1.6">試題及文章版權歸國際文憑組織（IBO）所有，僅供本校學生內部學習使用，不作傳播或商業用途。<br>All examination materials © International Baccalaureate Organization. For internal study use by our students only.</p></form>';
+    document.body.appendChild(g);
+    g.querySelector('form').onsubmit = function (e) {
+      e.preventDefault();
+      var v = document.getElementById('gpw').value.trim();
+      crypto.subtle.digest('SHA-256', new TextEncoder().encode('ibhl-gate:' + v)).then(function (buf) {
+        var hex = Array.from(new Uint8Array(buf)).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+        if (hex === window.GATE) { try { localStorage.setItem('ibhl.gate', hex); } catch (e) {} g.remove(); st.remove(); }
+        else document.getElementById('gmsg').textContent = '密碼不對，請再試一次。Wrong password, please try again.';
+      });
+    };
+  }
+  if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+})();
 // Shared helpers: script (简/繁) preference, theme list, normalisation.
 var store = {
   get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
