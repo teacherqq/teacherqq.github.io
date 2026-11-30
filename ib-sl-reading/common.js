@@ -15,7 +15,7 @@
     document.body.appendChild(g);
     g.querySelector('form').onsubmit = function (e) {
       e.preventDefault();
-      var v = document.getElementById('gpw').value.trim();
+      var v = document.getElementById('gpw').value.trim().toLowerCase();
       crypto.subtle.digest('SHA-256', new TextEncoder().encode('ibsl-gate:' + v)).then(function (buf) {
         var hex = Array.from(new Uint8Array(buf)).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
         if (hex === window.GATE) { try { localStorage.setItem('ibsl.gate', hex); } catch (e) {} g.remove(); st.remove(); }
