@@ -19,7 +19,7 @@
 
   if (!/^[0-9a-z-]+$/.test(PID)) { document.getElementById('main').textContent = 'Paper not found.'; return; }
   var sc = document.createElement('script');
-  sc.src = 'data/' + PID + '.js';
+  sc.src = 'data/' + PID + '.js?v=r1201ms';
   sc.onload = function () { if (!window.PAPERS || !PAPERS[PID]) return fail(); PS = PAPERS[PID].s; if (DONE) RESULT = grade(); render(); loadScript('data/' + PID + '.lx.js'); };
   sc.onerror = fail;
   document.body.appendChild(sc);
@@ -32,6 +32,9 @@
     return sets.some(function (set) { return set.every(function (k) { return x.indexOf(norm(k)) >= 0; }); });
   }
   function hasAny(input, words) { var x = norm(input); return (words || []).some(function (w) { return x.indexOf(norm(w)) >= 0; }); }
+  // markscheme 'not acceptable on its own': answer that is exactly one of these is wrong
+  function isOnly(input, words) { var x = norm(input); return (words || []).some(function (w) { return x === norm(w); }); }
+  function okAns(v, acc, rej, only) { return hasSet(v, acc) && !hasAny(v, rej) && !isOnly(v, only); }
   function gradeQ(q) {
     // returns {got, max, parts:{key:bool}}
     var r = { got: 0, max: 0, parts: {} };
@@ -60,13 +63,13 @@
         break;
       case 'short':
         var v = ANS['q' + q.n] || '';
-        part('q' + q.n, hasSet(v, q.accept) && !hasAny(v, q.reject)); break;
+        part('q' + q.n, okAns(v, q.accept, q.reject, q.only)); break;
       case 'short2':
         var used = {};
         'abcd'.slice(0, q.k || 2).split('').forEach(function (p) {
           var val = ANS['q' + q.n + p] || '', ok = false;
           q.pool.forEach(function (pe, i) {
-            if (!ok && !used[i] && hasSet(val, pe.k) && !hasAny(val, pe.x)) { ok = true; used[i] = 1; }
+            if (!ok && !used[i] && okAns(val, pe.k, pe.x, pe.o)) { ok = true; used[i] = 1; }
           });
           part('q' + q.n + p, ok);
         });
@@ -74,7 +77,7 @@
       case 'tf':
         var c = ANS['q' + q.n + 'tf'];
         var okTf = (c === 'T' && q.ans) || (c === 'F' && !q.ans);
-        var okR = hasSet(ANS['q' + q.n + 'r'] || '', q.accept);
+        var okR = okAns(ANS['q' + q.n + 'r'] || '', q.accept, q.reject, q.only);
         r.max = 1; r.got = okTf && okR ? 1 : 0; r.tf = okTf; r.reason = okR;
         break;
     }
@@ -340,13 +343,15 @@
       case 'tf':
         if (blankAns('q' + q.n + 'tf')) msg = NA;
         else if (!r.tf) msg = L('对错判断错了：原文的意思和题目叙述', '對錯判斷錯了：原文的意思和題目敘述') + (q.ans ? L('一致', '一致') : L('不一致', '不一致')) + '。';
+        else if (q.only && isOnly(ANS['q' + q.n + 'r'] || '', q.only)) msg = L('对错判断正确，但评分标准规定只写这几个字的理由不给分。', '對錯判斷正確，但評分標準規定只寫這幾個字的理由不給分。');
         else msg = L('对错判断正确，但理由没有找到原文中的关键句。', '對錯判斷正確，但理由沒有找到原文中的關鍵句。');
         msg += L('参考理由：', '參考理由：') + esc(qd.model);
         break;
       case 'short': case 'short2':
         var keyk = q.type === 'short' ? 'q' + q.n : null;
         if (keyk && blankAns(keyk)) msg = NA;
-        else if (q.type === 'short' && q.reject && q.reject.some(function (w) { return norm(ANS[keyk] || '').indexOf(norm(w)) >= 0; })) msg = L('答案多写了不该有的字词（如“', '答案多寫了不該有的字詞（如「') + esc(q.reject.join('、')) + L('”），要准确抄写。', '」），要準確抄寫。');
+        else if (keyk && q.only && isOnly(ANS[keyk] || '', q.only)) msg = L('评分标准规定：只写“', '評分標準規定：只寫「') + esc(q.only.join('、')) + L('”不给分，答案要写完整。', '」不給分，答案要寫完整。');
+        else if (keyk && q.reject && hasAny(ANS[keyk] || '', q.reject)) msg = L('评分标准规定这样的答案不给分（含有“', '評分標準規定這樣的答案不給分（含有「') + esc(q.reject.join('、')) + L('”）。', '」）。');
         else msg = L('答案里缺少关键信息。', '答案裡缺少關鍵資訊。');
         msg += L('参考答案：', '參考答案：') + esc(qd.model);
         break;
