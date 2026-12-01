@@ -167,6 +167,7 @@ footer.copy .ent{font-size:12px}
 #gate button{font-size:17px;padding:6px 14px;border:0;border-radius:8px;background:#9b2c1f;color:#fff;cursor:pointer}
 
 
+
 /* ==== blocks layout (theme view) ==== */
 body{font-size:21px}
 header.top h1{font-size:24px}
@@ -194,3 +195,14 @@ header.top h1{font-size:24px}
 .empty{font-size:18px}
 @media(max-width:700px){.theme{padding:16px;border-left-width:7px}.theme h2{font-size:28px}.subs{grid-template-columns:1fr}}
 /* ==== end blocks ==== */
+
+/* ==== paper page: full width, larger text ==== */
+body.pp .wrap{max-width:none;padding:12px 22px}
+body.pp .cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px}
+body.pp .passage{font-size:calc(23px * var(--fs-p,1));padding:20px 26px}
+body.pp .passage h2{font-size:30px}
+body.pp .lines .tx{font-size:calc(21px * var(--fs-p,1) * var(--fit,1))}
+body.pp .qs{font-size:calc(22px * var(--fs-q,1))}
+body.pp .tabs button{font-size:21px}
+body.pp .fb,body.pp .exline{font-size:18px}
+/* ==== end paper ==== */
