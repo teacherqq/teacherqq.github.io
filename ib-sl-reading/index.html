@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IB 中文 SL 阅读练习</title>
-<link rel="stylesheet" href="fonts/wenkai.css?v=s082414">
-<link rel="stylesheet" href="style.css?v=s082414">
+<link rel="stylesheet" href="fonts/wenkai.css?v=b090707">
+<link rel="stylesheet" href="style.css?v=b090707">
 </head>
 <body>
 <header class="top" id="top"></header>
 <main class="wrap" id="main"></main>
-<script src="data/catalog.js?v=s082414"></script>
-<script src="config.js?v=s082414"></script>
-<script src="common.js?v=s082414"></script>
+<script src="data/catalog.js?v=b090707"></script>
+<script src="config.js?v=b090707"></script>
+<script src="common.js?v=b090707"></script>
 <script>
 var VIEW = store.get('ibsl.view', 'year');
 function title(o) { return o[SCRIPT] || o.s; }
@@ -42,7 +42,7 @@ function render() {
     });
     h += '</div>';
   } else {
-    THEMES.forEach(function (th) {
+    THEMES.forEach(function (th, thi) {
       var cnt = 0, body = '';
       th.subs.forEach(function (sb) {
         var items = [];
@@ -53,7 +53,7 @@ function render() {
         body += '<div class="sub"><h4>' + esc(T ? sb[1] : sb[0]) + (sb[4] ? '<span class="xtag">' + (T ? '其他話題' : '其他话题') + '</span>' : '') + ' <span class="muted">(' + items.length + ')</span>' + (sb[2] ? '<span class="ex">' + esc(T ? sb[3] : sb[2]) + '</span>' : '') + '</h4>' +
           (items.length ? '<ul>' + items.join('') + '</ul>' : '<div class="empty">' + (T ? '暫無' : '暂无') + '</div>') + '</div>';
       });
-      h += '<section class="theme"><h2>' + esc(T ? th.t : th.s) + '<small>' + th.en + ' · ' + cnt + (T ? ' 篇' : ' 篇') + '</small></h2>' + body + '</section>';
+      h += '<section class="theme th' + thi + '"><h2>' + esc(T ? th.t : th.s) + '<small>' + th.en + ' · ' + cnt + (T ? ' 篇' : ' 篇') + '</small></h2><div class="subs">' + body + '</div></section>';
     });
   }
   document.getElementById('main').innerHTML = h;
