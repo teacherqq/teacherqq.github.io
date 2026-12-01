@@ -305,81 +305,187 @@
     }
     return 'detail';
   }
+  // ------------------------------------------------------------ 逐题建议（具体到每道错题）
+  function onlyHit(v, w) { var x = norm(v || ''); return !!x && (w || []).some(function (k) { return x === norm(k); }); }
+  function blankAns(k) { var v = ANS[k]; return !v || (Array.isArray(v) && !v.length); }
+  function unmark(s) { return String(s).replace(/\[(例|\d+)\]/g, '____'); }
+  function cutS(txt) { return String(txt).match(/[^。！？!?；;\n]+[。！？!?；;」”』"）)]*/g) || []; }
+  function textOf(T) { return T.paras.map(function (p) { return p.lines.join(''); }).join('\n'); }
+  function bigr(s) { var x = norm(unmark(s).replace(/_/g, '')), o = {}; for (var i = 0; i < x.length - 1; i++) o[x.substr(i, 2)] = 1; return o; }
+  // 在原文里找最能支持某个说法的句子
+  function evidence(ti, main, extra) {
+    var d = cutS(textOf(P.texts[ti])), s = cutS(textOf(PS.texts[ti]));
+    var mb = bigr(main || ''), eb = bigr(extra || ''), best = 0, bi = -1, bm = 0;
+    s.forEach(function (x, i) {
+      var sb = bigr(x), sc = 0, mh = 0;
+      Object.keys(mb).forEach(function (k) { if (sb[k]) { sc += 2; mh++; } });
+      Object.keys(eb).forEach(function (k) { if (sb[k]) sc += 1; });
+      if (sc > best) { best = sc; bi = i; bm = mh; }
+    });
+    var need = Math.min(3, Math.max(2, Math.floor(Object.keys(mb).length / 2)));
+    if (bi < 0 || bm < need) return '';
+    var full = unmark((d[bi] || s[bi]).trim()), src = unmark(s[bi].trim());
+    if (full.length <= 70) return full;
+    // 句子太长：只取匹配最集中的一段
+    var all = {}; Object.keys(mb).forEach(function (k) { all[k] = 1; }); Object.keys(eb).forEach(function (k) { all[k] = 1; });
+    var pos = [];
+    for (var i = 0; i < src.length - 1; i++) if (all[norm(src.substr(i, 2))]) pos.push(i);
+    if (!pos.length) return full.slice(0, 70) + '……';
+    var a = Math.max(0, pos[0] - 12), b = Math.min(full.length, pos[pos.length - 1] + 16);
+    if (b - a > 60) { var mid = pos[Math.floor(pos.length / 2)]; a = Math.max(0, mid - 28); b = Math.min(full.length, a + 60); }
+    return (a > 0 ? '……' : '') + full.slice(a, b) + (b < full.length ? '……' : '');
+  }
+  function blankSentence(ti, n) {
+    var d = cutS(textOf(P.texts[ti]));
+    for (var i = 0; i < d.length; i++) if (d[i].indexOf('[' + n + ']') >= 0) return d[i].trim();
+    return '';
+  }
+  function paraOf(ti, item) {
+    var m = String(item).match(/第\s*([一二三四五六七八九十\d]+)\s*段/); if (!m) return '';
+    var map = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }, k = map[m[1]] || +m[1];
+    var ps = P.texts[ti].paras.filter(function (p) { return p.m; }), p = ps[k - 1] || P.texts[ti].paras[k - 1];
+    if (!p) return '';
+    var s = unmark(p.lines.join('')).trim();
+    return s.length > 90 ? s.slice(0, 90) + '……' : s;
+  }
+  function missingKeys(v, sets, setsD) {
+    var x = norm(v || ''), bi = -1, bh = -1;
+    (sets || []).forEach(function (set, i) {
+      var h = set.filter(function (k) { return x.indexOf(norm(k)) >= 0; }).length;
+      if (h > bh || (h === bh && bi >= 0 && set.length < sets[bi].length)) { bh = h; bi = i; }
+    });
+    if (bi < 0) return [];
+    var D = (setsD && setsD[bi]) || sets[bi];
+    return sets[bi].map(function (k, j) { return x.indexOf(norm(k)) >= 0 ? null : (D[j] || k); }).filter(function (k) { return k !== null; });
+  }
+  function q2(s) { s = String(s).trim().replace(/^[“「『"]+/, '').replace(/[”」』"]+$/, ''); return L('“', '「') + esc(s) + L('”', '」'); }
+  function row(lb, html, cls) { return '<div class="r' + (cls ? ' ' + cls : '') + '"><span class="lb">' + lb + '</span><span>' + html + '</span></div>'; }
+  function optList(opts, mine, right) {
+    mine = [].concat(mine || []); right = [].concat(right || []);
+    return '<ol class="ol">' + (opts || []).map(function (o, i) {
+      var l = String.fromCharCode(65 + i), ok = right.indexOf(l) >= 0, me = mine.indexOf(l) >= 0;
+      return '<li class="' + (ok ? 'ok' : me ? 'bad' : '') + '"><b>' + l + '.</b> ' + esc(o) + (ok ? ' ✓' : '') + (me && !ok ? ' ✗ ' + L('你选的', '你選的') : me && ok ? ' ' + L('（你选对了）', '（你選對了）') : '') + '</li>';
+    }).join('') + '</ol>';
+  }
+  function cardH(n, cat, body) {
+    return '<div class="why card"><div class="wh"><b>' + L('第 ', '第 ') + n + L(' 题', ' 題') + '</b><span class="tag">' + L(CATS[cat][0], CATS[cat][1]) + '</span></div>' + body + '</div>';
+  }
   function analysis() {
-    var stat = {}, why = [], head = '';
+    var stat = {}, cards = [], head = '', headD = '';
     PS.texts.forEach(function (t, ti) {
       if (ONLY !== null && ti !== ONLY) return;
       var tq = P.texts[ti].questions;
       t.questions.forEach(function (q, qi) {
-        if (q.type === 'head') { head = q.text; return; }
+        if (q.type === 'head') { head = q.text; headD = tq[qi].text; return; }
         if (q.type === 'write') return;
         var r = RESULT.q[ti + '.' + qi], c = catOf(q, head);
         stat[c] = stat[c] || { got: 0, max: 0, nums: [] };
         stat[c].got += r.got; stat[c].max += r.max;
         if (r.got < r.max) {
           stat[c].nums.push(Array.isArray(q.n) ? q.n.filter(function (n) { return !r.parts['q' + n]; }).join('、') : q.n);
-          why.push(reason(q, tq[qi], r));
+          cards.push(reason(q, tq[qi], r, ti, headD, c));
         }
       });
     });
     var keys = Object.keys(stat).sort(function (a, b) { return stat[a].got / stat[a].max - stat[b].got / stat[b].max; });
     var h = '<div class="ana"><h3>' + L('错题分析', '錯題分析') + '</h3>';
-    if (!why.length) return h + '<p>' + L('全部答对，太棒了！', '全部答對，太棒了！') + '</p></div>';
+    if (!cards.length) return h + '<p>' + L('全部答对，太棒了！', '全部答對，太棒了！') + '</p></div>';
     var weak = keys.filter(function (k) { return stat[k].got < stat[k].max; });
     h += '<p>' + L('最需要加强：', '最需要加強：') + '<b>' + weak.slice(0, 2).map(function (k) { return L(CATS[k][0], CATS[k][1]); }).join('、') + '</b></p>';
-    h += '<table><tr><th>' + L('能力', '能力') + '</th><th>' + L('得分', '得分') + '</th><th>' + L('错题', '錯題') + '</th><th>' + L('建议', '建議') + '</th></tr>';
-    keys.forEach(function (k) {
-      var st = stat[k];
-      h += '<tr><td>' + L(CATS[k][0], CATS[k][1]) + '</td><td>' + st.got + '/' + st.max + '</td><td>' + (st.nums.join('，') || '—') + '</td><td style="font-size:15px">' + (st.got < st.max ? L(CATS[k][2], CATS[k][3]) : '✓') + '</td></tr>';
-    });
-    h += '</table><h3>' + L('每道错题的原因', '每道錯題的原因') + '</h3>' + why.join('') + '</div>';
+    h += '<table><tr><th>' + L('能力', '能力') + '</th><th>' + L('得分', '得分') + '</th><th>' + L('错题', '錯題') + '</th></tr>';
+    keys.forEach(function (k) { var st = stat[k]; h += '<tr><td>' + L(CATS[k][0], CATS[k][1]) + '</td><td>' + st.got + '/' + st.max + '</td><td>' + (st.nums.join('，') || '✓') + '</td></tr>'; });
+    h += '</table><h3>' + L('逐题建议', '逐題建議') + '</h3><p class="muted" style="font-size:15px">' + L('每道错题：题目、你的答案、正确答案，以及原文里的依据。', '每道錯題：題目、你的答案、正確答案，以及原文裡的依據。') + '</p>' + cards.join('') + '</div>';
     return h;
   }
-  function blankAns(k) { var v = ANS[k]; return !v || (Array.isArray(v) && !v.length); }
-  function reason(q, qd, r) {
-    var n = Array.isArray(q.n) ? q.n.filter(function (x) { return !r.parts['q' + x]; }).join('、') : q.n, msg;
-    var NA = L('没有作答。', '沒有作答。');
+  function reason(q, qd, r, ti, headD, cat) {
+    headD = headD || ''; cat = cat || catOf(q, '');
+    if (ti === undefined) ti = 0;
+    var NA = '<i>' + L('没有作答', '沒有作答') + '</i>', T = L('题目', '題目'), Y = L('你的答案', '你的答案'), R = L('正确答案', '正確答案'), W = L('为什么', '為什麼');
+    var b = '', ev, mine, n = q.n;
     switch (q.type) {
       case 'tf':
-        if (blankAns('q' + q.n + 'tf')) msg = NA;
-        else if (!r.tf) msg = L('对错判断错了：原文的意思和题目叙述', '對錯判斷錯了：原文的意思和題目敘述') + (q.ans ? L('一致', '一致') : L('不一致', '不一致')) + '。';
-        else if (q.only && isOnly(ANS['q' + q.n + 'r'] || '', q.only)) msg = L('对错判断正确，但评分标准规定只写这几个字的理由不给分。', '對錯判斷正確，但評分標準規定只寫這幾個字的理由不給分。');
-        else msg = L('对错判断正确，但理由没有找到原文中的关键句。', '對錯判斷正確，但理由沒有找到原文中的關鍵句。');
-        msg += L('参考理由：', '參考理由：') + esc(qd.model);
-        break;
-      case 'short': case 'short2':
-        var keyk = q.type === 'short' ? 'q' + q.n : null;
-        if (keyk && blankAns(keyk)) msg = NA;
-        else if (keyk && q.only && isOnly(ANS[keyk] || '', q.only)) msg = L('评分标准规定：只写“', '評分標準規定：只寫「') + esc(q.only.join('、')) + L('”不给分，答案要写完整。', '」不給分，答案要寫完整。');
-        else if (keyk && q.reject && hasAny(ANS[keyk] || '', q.reject)) msg = L('评分标准规定这样的答案不给分（含有“', '評分標準規定這樣的答案不給分（含有「') + esc(q.reject.join('、')) + L('”）。', '」）。');
-        else msg = L('答案里缺少关键信息。', '答案裡缺少關鍵資訊。');
-        msg += L('参考答案：', '參考答案：') + esc(qd.model);
-        break;
-      case 'bank': case 'match':
-        var bad = q.n.filter(function (x) { return !r.parts['q' + x]; });
-        msg = bad.map(function (x) {
-          var i = q.n.indexOf(x), mine = ANS['q' + x] || '', right = q.ans[i];
-          function show(v) {
-            if (!v) return L('没有作答', '沒有作答');
-            if (q.type === 'bank') return v;
-            var oi = v.charCodeAt(0) - 65, o = qd.opts && qd.opts[oi];
-            return v + (o ? '（' + esc(o) + '）' : '');
-          }
-          var item = q.type === 'match' && qd.items ? esc(qd.items[i]) + '：' : '';
-          return '<div>' + x + '. ' + item + L('你的答案 ', '你的答案 ') + show(mine) + ' → ' + L('正确答案 ', '正確答案 ') + '<b>' + show(right) + '</b></div>';
-        }).join('');
-        return '<div class="why">' + msg + '</div>';
-      case 'multi':
-        msg = L('有的选项和原文不符。正确答案：', '有的選項和原文不符。正確答案：') + q.ans.join('、'); break;
-      default:
-        var k0 = Array.isArray(q.n) ? 'q' + q.n.filter(function (x) { return !r.parts['q' + x]; })[0] : 'q' + q.n;
-        msg = blankAns(k0) ? NA : L('选项和原文意思不符，回到原文找对应的句子再比较。', '選項和原文意思不符，回到原文找對應的句子再比較。');
-        if (q.type === 'mc' && qd.opts) {
-          var mi = (ANS[k0] || '').charCodeAt(0) - 65, ci = String(q.ans).charCodeAt(0) - 65;
-          msg += (ANS[k0] ? L('你的答案 ', '你的答案 ') + ANS[k0] + '（' + esc(qd.opts[mi] || '') + '）→ ' : '') + L('正确答案 ', '正確答案 ') + '<b>' + q.ans + '（' + esc(qd.opts[ci] || '') + '）</b>';
+        var c = ANS['q' + n + 'tf'], rs = ANS['q' + n + 'r'] || '', yn = function (v) { return v ? L('对', '對') : L('错', '錯'); };
+        b += row(T, esc(qd.text));
+        b += row(Y, (c ? yn(c === 'T') : NA) + (rs ? L('，理由：', '，理由：') + q2(rs) : (c ? L('，没有写理由', '，沒有寫理由') : '')), 'you');
+        b += row(R, '<b>' + yn(q.ans) + '</b>' + L('，理由：', '，理由：') + q2(qd.model), 'right');
+        if (!c) ev = L('这题没有作答。', '這題沒有作答。');
+        else if (!r.tf) ev = L('原文写的是 ', '原文寫的是 ') + q2(qd.model) + L('，', '，') + (q.ans ? L('和题目的说法一致，所以是“对”。', '和題目的說法一致，所以是「對」。') : L('和题目的说法不一样，所以是“错”。', '和題目的說法不一樣，所以是「錯」。'));
+        else {
+          ev = L('对错你判断对了，但理由不够。', '對錯你判斷對了，但理由不夠。');
+          if (onlyHit(rs, q.only)) ev += L('只写 ', '只寫 ') + q2(rs) + L(' 太简单，评分标准规定不给分。', ' 太簡單，評分標準規定不給分。');
+          else if (rs) { var mk = missingKeys(rs, q.accept, qd.accept); if (mk.length) ev += L('理由里缺少原文的关键词 ', '理由裡缺少原文的關鍵詞 ') + q2(mk.join('、')) + L('。', '。'); }
+          else ev += L('没有写理由。', '沒有寫理由。');
+          ev += L('要抄原文中能证明对错的这一句：', '要抄原文中能證明對錯的這一句：') + q2(qd.model) + L('。对错和理由都对才得分。', '。對錯和理由都對才得分。');
         }
+        b += row(W, ev, 'ev');
+        return cardH(n, cat, b);
+      case 'short':
+        mine = ANS['q' + n] || '';
+        b += row(T, esc(qd.text) + (String(qd.text).length < 12 && headD ? '<div class="muted hd">' + esc(headD) + '</div>' : ''));
+        b += row(Y, mine ? q2(mine) : NA, 'you');
+        b += row(R, '<b>' + esc(qd.model) + '</b>', 'right');
+        if (!mine) ev = L('这题没有作答。', '這題沒有作答。');
+        else if (onlyHit(mine, q.only)) ev = L('评分标准规定：只写 ', '評分標準規定：只寫 ') + q2(mine) + L(' 不给分，答案要写完整。', ' 不給分，答案要寫完整。');
+        else if (q.reject && hasAny(mine, q.reject)) ev = L('你的答案里有 ', '你的答案裡有 ') + q2(q.reject.filter(function (w) { return norm(mine).indexOf(norm(w)) >= 0; }).join('、')) + L('，评分标准规定这样写不给分。', '，評分標準規定這樣寫不給分。');
+        else { var mk2 = missingKeys(mine, q.accept, qd.accept); ev = mk2.length ? L('你的答案缺少关键内容 ', '你的答案缺少關鍵內容 ') + q2(mk2.join('、')) + L('。', '。') : L('你的答案和参考答案的意思不一样。', '你的答案和參考答案的意思不一樣。'); }
+        var e2 = mine ? evidence(ti, q.model, q.text) : evidence(ti, q.model, q.text);
+        if (e2) ev += L('原文依据：', '原文依據：') + q2(e2);
+        b += row(W, ev, 'ev');
+        return cardH(n, cat, b);
+      case 'short2':
+        var parts = 'abcd'.slice(0, q.k || 2).split(''), got = parts.filter(function (p) { return r.parts['q' + n + p]; }).length;
+        b += row(T, esc(qd.text));
+        b += row(Y, parts.map(function (p, i) { var v = ANS['q' + n + p]; return '(' + String.fromCharCode(97 + i) + ') ' + (v ? q2(v) + (r.parts['q' + n + p] ? ' ✓' : ' ✗') : NA); }).join('　'), 'you');
+        b += row(R, '<b>' + esc(qd.model) + '</b>', 'right');
+        ev = L('要写出 ', '要寫出 ') + parts.length + L(' 点，你答对了 ', ' 點，你答對了 ') + got + L(' 点。', ' 點。');
+        var e3 = evidence(ti, q.model, q.text); if (e3) ev += L('原文依据：', '原文依據：') + q2(e3);
+        b += row(W, ev, 'ev');
+        return cardH(n, cat, b);
+      case 'mc':
+        mine = ANS['q' + n] || '';
+        var oi = q.ans.charCodeAt(0) - 65, opR = (qd.opts || [])[oi] || '', opRs = (q.opts || [])[oi] || '';
+        b += row(T, esc(qd.text) + optList(qd.opts, mine, q.ans));
+        b += row(Y, mine ? mine + '（' + esc((qd.opts || [])[mine.charCodeAt(0) - 65] || '') + '）' : NA, 'you');
+        b += row(R, '<b>' + q.ans + '（' + esc(opR) + '）</b>', 'right');
+        ev = evidence(ti, opRs, q.text);
+        b += row(W, ev ? L('原文：', '原文：') + q2(ev) + L('，所以答案是 ', '，所以答案是 ') + q.ans + L('。', '。') : L('正确答案 ', '正確答案 ') + q.ans + L(' 和原文的意思一致，其他选项和原文不符；回到原文找到和题目有关的句子再比较。', ' 和原文的意思一致，其他選項和原文不符；回到原文找到和題目有關的句子再比較。'), 'ev');
+        return cardH(n, cat, b);
+      case 'multi':
+        var sel = ANS['q' + n] || [];
+        b += row(T, esc(qd.stem || qd.text || headD) + L('（选 ', '（選 ') + q.pick + L(' 个）', ' 個）') + optList(qd.opts, sel, q.ans));
+        b += row(Y, sel.length ? sel.join('、') : NA, 'you');
+        b += row(R, '<b>' + q.ans.join('、') + '</b>', 'right');
+        var wrongP = sel.filter(function (l) { return q.ans.indexOf(l) < 0; }), miss = q.ans.filter(function (l) { return sel.indexOf(l) < 0; });
+        ev = '';
+        wrongP.forEach(function (l) { ev += '<div>✗ ' + l + '（' + esc(qd.opts[l.charCodeAt(0) - 65]) + '）' + L('：原文没有这样说，或和原文意思不符。', '：原文沒有這樣說，或和原文意思不符。') + '</div>'; });
+        miss.forEach(function (l) { var oi2 = l.charCodeAt(0) - 65, e4 = evidence(ti, q.opts[oi2], ''); ev += '<div>✓ ' + l + '（' + esc(qd.opts[oi2]) + '）' + (e4 ? L('：原文 ', '：原文 ') + q2(e4) : L('：是正确的说法。', '：是正確的說法。')) + '</div>'; });
+        b += row(W, ev, 'ev');
+        return cardH(n, cat, b);
+      case 'match': case 'bank':
+        var bad = q.n.filter(function (x) { return !r.parts['q' + x]; });
+        return bad.map(function (x) {
+          var i = q.n.indexOf(x), my = ANS['q' + x] || '', right = q.ans[i], bb = '', e;
+          if (q.type === 'bank') {
+            var sen = blankSentence(ti, x);
+            bb += row(T, sen ? esc(sen.replace('[' + x + ']', '____')).replace(/\[(例|\d+)\]/g, '____') : esc(headD));
+            bb += row(Y, my ? q2(my) : NA, 'you');
+            bb += row(R, '<b>' + esc(right) + '</b>', 'right');
+            e = sen ? L('填进去是：', '填進去是：') + esc(unmark(sen.replace('[' + x + ']', '【' + right + '】'))) + L('（看空格前后的意思和搭配）', '（看空格前後的意思和搭配）') : '';
+            bb += row(W, e || L('看空格前后的搭配和词性，把整句读通再选。', '看空格前後的搭配和詞性，把整句讀通再選。'), 'ev');
+          } else {
+            var item = qd.items ? qd.items[i] : '', optD = function (l) { return l ? l + '（' + esc((qd.opts || [])[l.charCodeAt(0) - 65] || '') + '）' : NA; };
+            bb += row(T, esc(item) + (headD ? '<div class="muted hd">' + esc(headD) + '</div>' : ''));
+            bb += row(Y, optD(my), 'you');
+            bb += row(R, '<b>' + optD(right) + '</b>', 'right');
+            var pp = paraOf(ti, (q.items || [])[i]);
+            if (pp) e = L('这一段说的是：', '這一段說的是：') + q2(pp);
+            else { var e5 = evidence(ti, (q.opts || [])[right.charCodeAt(0) - 65] || '', (q.items || [])[i] || ''); e = e5 ? L('原文：', '原文：') + q2(e5) : ''; }
+            bb += row(W, e || L('把选项放回句子里读一遍，看意思和语法是否连得上。', '把選項放回句子裡讀一遍，看意思和語法是否連得上。'), 'ev');
+          }
+          return cardH(x, cat, bb);
+        }).join('');
     }
-    return '<div class="why"><b>' + n + '.</b> ' + msg + '</div>';
+    return '';
   }
   function countUnanswered() {
     var n = 0;
@@ -472,7 +578,7 @@
         });
         wrong.push({ text: ti + 1, n: Array.isArray(q.n) ? q.n.filter(function (x) { return !r.parts['q' + x]; }).join('、') : String(q.n),
           skill: L(CATS[catOf(q, head)][0], CATS[catOf(q, head)][1]), got: r.got, max: r.max,
-          answer: mine.join(' / '), note: plain(reason(q, P.texts[ti].questions[qi], r)) });
+          answer: mine.join(' / '), note: plain(reason(q, P.texts[ti].questions[qi], r, ti, '', catOf(q, head))) });
       });
     });
     var per = [];

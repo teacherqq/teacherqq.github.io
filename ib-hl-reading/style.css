@@ -206,3 +206,10 @@ body.pp .qs{font-size:calc(22px * var(--fs-q,1))}
 body.pp .tabs button{font-size:21px}
 body.pp .fb,body.pp .exline{font-size:18px}
 /* ==== end paper ==== */
+/* ==== end paper ==== */
+.ana .card{border:1px solid var(--line,#e2ddd3);border-left:4px solid var(--accent,#b5651d);border-radius:8px;padding:10px 14px;margin:10px 0;background:#fffdf8}
+.ana .card .wh{margin-bottom:6px}.ana .card .tag{font-size:13px;margin-left:8px;padding:1px 8px;border-radius:10px;background:#f1ebe0;color:#7a5a2f}
+.ana .card .r{display:flex;gap:8px;margin:4px 0;line-height:1.6}.ana .card .lb{flex:0 0 5.2em;color:#888;font-size:15px}
+.ana .card .you span:last-child{color:#b23b3b}.ana .card .right span:last-child{color:#2d7a3e}.ana .card .ev span:last-child{color:#333}
+.ana .card .ol{margin:6px 0 2px;padding-left:0;list-style:none}.ana .card .ol li{padding:2px 6px;border-radius:4px}
+.ana .card .ol li.ok{background:#e8f4ea}.ana .card .ol li.bad{background:#fbe9e9}.ana .card .hd{font-size:14px}
